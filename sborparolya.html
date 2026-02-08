@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Password Builder Quest — игра про сильные пароли</title>
+  <style>
+    :root{
+      --bg1:#fff2fb;
+      --bg2:#f0fbff;
+      --card:#ffffffcc;
+      --ink:#1f2330;
+      --muted:#626b7a;
+      --accent:#ff4fb1;
+      --accent2:#6c5cff;
+      --good:#21b26b;
+      --warn:#ff9f1a;
+      --bad:#ff3b3b;
+      --shadow: 0 18px 50px rgba(31,35,48,.14);
+      --r: 18px;
+      --focus: 0 0 0 4px rgba(108,92,255,.18);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+      min-height:100vh;
+      background:
+        radial-gradient(1200px 700px at 15% 10%, var(--bg2), transparent 60%),
+        radial-gradient(900px 600px at 85% 15%, var(--bg1), transparent 55%),
+        linear-gradient(180deg, #ffffff, #fbfbff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px;
+    }
+    .app{
+      width:min(1100px, 100%);
+      display:grid;
+      gap:16px;
+      grid-template-columns: 1.25fr .75fr;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .app{grid-template-columns:1fr;} }
+    .card{
+      background:var(--card);
+      border:1px solid rgba(31,35,48,.08);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+    header{
+      padding:18px 18px 14px;
+      display:flex;
+      gap:14px;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(31,35,48,.08);
+      background: linear-gradient(90deg, rgba(255,79,177,.08), rgba(108,92,255,.07));
+    }
+    .brand{ display:flex; gap:12px; align-items:center; }
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: radial-gradient(circle at 30% 30%, #fff, rgba(255,255,255,.2) 38%),
+                  linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 10px 25px rgba(255,79,177,.22);
+      position:relative;
+    }
+    .logo::after{
+      content:"🔐";
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      font-weight:800; color:#fff; letter-spacing:.5px;
+      text-shadow: 0 10px 20px rgba(0,0,0,.25);
+      font-size:20px;
+    }
+    h1{ margin:0; font-size:18px; line-height:1.15; }
+    .sub{ margin:2px 0 0; font-size:12px; color:var(--muted); }
+
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:8px 10px;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid rgba(31,35,48,.08);
+      box-shadow: 0 10px 20px rgba(31,35,48,.06);
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .dot{width:8px;height:8px;border-radius:999px;background:var(--accent)}
+    .dot2{background:var(--accent2)}
+    .dot3{background:var(--good)}
+    .dot4{background:var(--warn)}
+
+    main{ padding:16px 18px 18px; }
+    .muted{ color:var(--muted); font-size:13px; }
+    .big{ font-size:22px; font-weight:850; margin:8px 0 8px; letter-spacing:.2px; }
+
+    .btn{
+      appearance:none;
+      border:0;
+      border-radius:14px;
+      padding:10px 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color:#fff;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow: 0 16px 40px rgba(108,92,255,.18);
+      transition: transform .08s ease, filter .15s ease, opacity .15s ease;
+    }
+    .btn:active{ transform: translateY(1px); filter: brightness(.98); }
+    .btn.secondary{
+      background:#fff;
+      color:var(--ink);
+      border:1px solid rgba(31,35,48,.10);
+      box-shadow:none;
+      font-weight:800;
+    }
+    .btn.ghost{
+      background: rgba(31,35,48,.04);
+      color: var(--ink);
+      border: 1px solid rgba(31,35,48,.10);
+      box-shadow:none;
+    }
+    .btn:focus{ outline:none; box-shadow: var(--focus); }
+    .btn[disabled]{ opacity:.55; cursor:not-allowed; }
+
+    .bar{
+      width:100%;
+      height:10px;
+      background: rgba(31,35,48,.08);
+      border-radius:999px;
+      overflow:hidden;
+      margin:10px 0 0;
+    }
+    .bar > div{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .25s ease;
+    }
+
+    /* Builder */
+    .builder{
+      margin-top:12px;
+      padding:14px;
+      border-radius:18px;
+      background:#fff;
+      border:1px solid rgba(31,35,48,.10);
+    }
+    .pwdBox{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid rgba(31,35,48,.10);
+      background: linear-gradient(180deg, #fff, #fbfbff);
+    }
+    .pwd{
+      font-family: var(--mono);
+      font-size:16px;
+      font-weight:800;
+      letter-spacing:.3px;
+      word-break: break-all;
+    }
+    .pwd small{ font-family:inherit; font-weight:600; color:var(--muted); }
+    .copy{
+      border:1px solid rgba(31,35,48,.12);
+      background:#fff;
+      border-radius:14px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-weight:800;
+    }
+    .copy:focus{ outline:none; box-shadow: var(--focus); }
+
+    .chips{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top:12px;
+      min-height:46px;
+      align-items:flex-start;
+    }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:9px 10px;
+      border-radius:999px;
+      border:1px solid rgba(31,35,48,.10);
+      background:#fff;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease, box-shadow .15s ease, border-color .15s ease;
+      font-size:13px;
+      font-weight:800;
+      color: var(--ink);
+    }
+    .chip:hover{ transform: translateY(-1px); box-shadow: 0 12px 26px rgba(31,35,48,.08); }
+    .chip:active{ transform: translateY(0px); }
+    .chip i{
+      width:22px;height:22px;border-radius:10px;
+      display:inline-grid; place-items:center;
+      color:#fff; font-style:normal; font-weight:900;
+      font-size:12px;
+    }
+    .w{ background: rgba(255,79,177,.12); border-color: rgba(255,79,177,.22); }
+    .n{ background: rgba(108,92,255,.12); border-color: rgba(108,92,255,.22); }
+    .s{ background: rgba(33,178,107,.12); border-color: rgba(33,178,107,.22); }
+    .chip .x{
+      margin-left:2px;
+      width:18px; height:18px;
+      border-radius:8px;
+      display:grid; place-items:center;
+      background: rgba(31,35,48,.06);
+      border:1px solid rgba(31,35,48,.10);
+      font-weight:900;
+      font-size:12px;
+      color: var(--muted);
+    }
+
+    .bank{
+      margin-top:12px;
+      display:grid;
+      gap:12px;
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    @media (max-width: 900px){ .bank{ grid-template-columns:1fr; } }
+    .bankCol{
+      background:#fff;
+      border:1px solid rgba(31,35,48,.10);
+      border-radius:18px;
+      padding:12px;
+    }
+    .bankCol h3{
+      margin:0 0 8px;
+      font-size:13px;
+      color: var(--muted);
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .bankCol h3 span{
+      font-weight:900; color: var(--ink);
+      padding:4px 8px;
+      border-radius:999px;
+      background: rgba(31,35,48,.05);
+      border: 1px solid rgba(31,35,48,.08);
+      font-size:12px;
+    }
+
+    .bankGrid{
+      display:flex; flex-wrap:wrap; gap:8px;
+    }
+
+    .token{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 10px;
+      border-radius:16px;
+      border:1px solid rgba(31,35,48,.10);
+      background: linear-gradient(180deg, #fff, #fbfbff);
+      cursor:pointer;
+      font-weight:900;
+      font-size:13px;
+      user-select:none;
+      transition: transform .08s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .token:hover{ transform: translateY(-1px); box-shadow: 0 14px 26px rgba(31,35,48,.08); }
+    .token:active{ transform: translateY(0px); }
+    .token:focus{ outline:none; box-shadow: var(--focus); }
+    .token .tag{
+      width:22px;height:22px;border-radius:10px;
+      display:inline-grid;place-items:center;
+      color:#fff; font-style:normal; font-weight:900;
+      font-size:12px;
+    }
+    .tagW{ background: var(--accent); }
+    .tagN{ background: var(--accent2); }
+    .tagS{ background: var(--good); }
+
+    .eval{
+      margin-top:12px;
+      display:grid;
+      gap:10px;
+      grid-template-columns: 1.1fr .9fr;
+      align-items:start;
+    }
+    @media (max-width: 900px){ .eval{ grid-template-columns:1fr; } }
+    .panel{
+      background:#fff;
+      border:1px solid rgba(31,35,48,.10);
+      border-radius:18px;
+      padding:12px;
+    }
+    .meter{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px;
+      border-radius:16px;
+      border:1px solid rgba(31,35,48,.10);
+      background: linear-gradient(180deg, #fff, #fbfbff);
+    }
+    .meter b{ font-size:14px; }
+    .meter small{ color:var(--muted); font-weight:700; }
+    .score{
+      font-family: var(--mono);
+      font-weight:900;
+      font-size:14px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(31,35,48,.10);
+      background:#fff;
+    }
+    .strengthLabel{
+      font-weight:900;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(31,35,48,.10);
+      background: rgba(31,35,48,.05);
+      font-size:12px;
+    }
+    .ok{ background: rgba(33,178,107,.12) !important; border-color: rgba(33,178,107,.25) !important; }
+    .warn{ background: rgba(255,159,26,.12) !important; border-color: rgba(255,159,26,.25) !important; }
+    .bad{ background: rgba(255,59,59,.12) !important; border-color: rgba(255,59,59,.25) !important; }
+
+    ul{ margin:10px 0 0 18px; padding:0; }
+    li{ margin:6px 0; color: var(--muted); font-size:13px; line-height:1.4; }
+    .reason strong{ color: var(--ink); }
+
+    .side{ padding:16px 18px 18px; }
+    .stat{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 12px;
+      border-radius:14px;
+      background:#fff;
+      border:1px solid rgba(31,35,48,.08);
+      margin-bottom:10px;
+    }
+    .stat span{ color:var(--muted); font-size:12px; }
+    .stat b{ font-size:14px; }
+    .badges{ display:flex; flex-wrap:wrap; gap:8px; }
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid rgba(31,35,48,.08);
+      font-size:12px;
+      color:var(--muted);
+    }
+    .badge i{
+      width:20px;height:20px;border-radius:8px;
+      display:inline-grid;place-items:center;
+      color:#fff; font-style:normal; font-weight:900;
+    }
+    .b1{background:var(--accent)}
+    .b2{background:var(--accent2)}
+    .b3{background:var(--good)}
+    .b4{background:var(--warn)}
+    .b5{background:#00bcd4}
+
+    .hint{
+      margin-top:12px;
+      padding:12px 12px;
+      border-radius:16px;
+      background: rgba(108,92,255,.07);
+      border:1px dashed rgba(108,92,255,.25);
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:20px;
+      transform: translateX(-50%);
+      background:#fff;
+      border:1px solid rgba(31,35,48,.12);
+      border-radius:999px;
+      padding:10px 12px;
+      box-shadow:var(--shadow);
+      display:none;
+      gap:8px;
+      align-items:center;
+      max-width: min(980px, 92vw);
+      font-size:13px;
+      color:var(--muted);
+      z-index: 80;
+    }
+    .toast strong{ color:var(--ink); }
+    .toast .tag{
+      padding:4px 8px; border-radius:999px;
+      background: rgba(255,79,177,.10);
+      color: var(--ink);
+      font-weight:900;
+      font-size:12px;
+    }
+    .toast.good .tag{ background: rgba(33,178,107,.14); }
+    .toast.bad .tag{ background: rgba(255,59,59,.12); }
+    .toast.warn .tag{ background: rgba(255,159,26,.14); }
+
+    /* small */
+    .mini{
+      margin-top:10px;
+      padding:12px 12px;
+      border-radius:16px;
+      background:#fff;
+      border:1px solid rgba(31,35,48,.10);
+    }
+    .mini h3{ margin:0 0 6px; font-size:14px; }
+    .mini p{ margin:0; color:var(--muted); font-size:13px; line-height:1.45; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <section class="card" aria-label="Игра">
+      <header>
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>Password Builder Quest</h1>
+            <div class="sub">Собирай пароль из карточек → смотри силу → выполняй миссии</div>
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <div class="pill"><span class="dot"></span>Очки: <b id="scoreTop">0</b></div>
+          <div class="pill"><span class="dot2"></span>Миссия: <b id="missionTop">1</b>/<b id="missionTotal">12</b></div>
+          <div class="pill"><span class="dot3"></span>Режим: <b id="modeTop">Тренировка</b></div>
+          <div class="pill"><span class="dot4"></span>Время: <b id="timeTop">—</b></div>
+        </div>
+      </header>
+
+      <main>
+        <div class="muted" id="phaseLabel">Тренировка</div>
+        <div class="big" id="title">Собери пароль, который выполнит условия миссии ✨</div>
+        <div class="muted" id="desc">Нажимай на карточки ниже — они добавятся в пароль. Нажми на “чип” сверху, чтобы убрать часть.</div>
+
+        <div class="builder">
+          <div class="pwdBox">
+            <div class="pwd" id="pwdText"><small>(пусто)</small></div>
+            <button class="copy" id="copyBtn" title="Скопировать">Копировать</button>
+          </div>
+
+          <div class="muted" style="margin-top:10px;">Пароль собран из частей (нажми, чтобы удалить):</div>
+          <div class="chips" id="chips"></div>
+
+          <div class="row" style="margin-top:12px;">
+            <button class="btn secondary" id="clearBtn">Очистить</button>
+            <button class="btn ghost" id="shuffleBtn">Новые карточки</button>
+            <button class="btn" id="checkBtn">Проверить миссию</button>
+          </div>
+        </div>
+
+        <div class="bank" style="margin-top:12px;">
+          <div class="bankCol">
+            <h3>Слова <span id="wCount">0</span></h3>
+            <div class="bankGrid" id="bankWords"></div>
+          </div>
+          <div class="bankCol">
+            <h3>Цифры <span id="nCount">0</span></h3>
+            <div class="bankGrid" id="bankNums"></div>
+          </div>
+          <div class="bankCol">
+            <h3>Символы <span id="sCount">0</span></h3>
+            <div class="bankGrid" id="bankSyms"></div>
+          </div>
+        </div>
+
+        <div class="eval">
+          <div class="panel">
+            <div class="meter" id="meterRow">
+              <div>
+                <div class="muted">Сила пароля</div>
+                <b id="strengthText">—</b>
+              </div>
+              <div class="row" style="justify-content:flex-end;">
+                <span class="score" id="scoreNum">0</span>
+                <span class="strengthLabel" id="strengthLabel">—</span>
+              </div>
+            </div>
+
+            <div class="bar" aria-label="Сила">
+              <div id="strengthBar" style="width:0%"></div>
+            </div>
+
+            <div class="mini">
+              <h3>Почему так?</h3>
+              <ul id="reasons"></ul>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="muted">Текущая миссия</div>
+            <div style="margin-top:6px;">
+              <b id="missionTitle">—</b>
+              <div class="muted" id="missionRules" style="margin-top:6px; line-height:1.4;"></div>
+            </div>
+
+            <div class="mini">
+              <h3>Подсказка</h3>
+              <p id="missionHint">—</p>
+            </div>
+
+            <div class="row" style="margin-top:10px;">
+              <button class="btn secondary" id="prevBtn">◀ Назад</button>
+              <button class="btn" id="nextBtn">Следующая ▶</button>
+            </div>
+
+            <div class="mini">
+              <h3>Режимы</h3>
+              <p>
+                <b>Тренировка</b> — спокойно выполняешь миссии.<br/>
+                <b>Челлендж</b> — 60 секунд на миссию (таймер).<br/>
+                <b>Экзамен</b> — 6 миссий подряд, без подсказок.
+              </p>
+              <div class="row" style="margin-top:10px;">
+                <button class="btn ghost" id="modeTrain">Тренировка</button>
+                <button class="btn ghost" id="modeChallenge">Челлендж</button>
+                <button class="btn ghost" id="modeExam">Экзамен</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="bar" aria-label="Прогресс">
+          <div id="progress"></div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <button class="btn secondary" id="resetBtn">Сброс</button>
+          <button class="btn" id="finishBtn">Финиш (итоги)</button>
+        </div>
+
+      </main>
+    </section>
+
+    <aside class="card" aria-label="Статистика">
+      <div class="side">
+        <div class="stat"><span>Игрок</span><b id="playerName">Гость</b></div>
+        <div class="stat"><span>Выполнено миссий</span><b id="done">0</b></div>
+        <div class="stat"><span>Комбо</span><b id="streak">0</b></div>
+
+        <div class="muted" style="margin:14px 0 8px;">Бейджи</div>
+        <div class="badges" id="badges"></div>
+
+        <div class="hint" id="hint">
+          Сильный пароль = <b>длина</b> + <b>разные типы символов</b> + <b>уникальность</b>.
+          Не используй своё имя и дату рождения.
+        </div>
+
+        <div class="mini" style="margin-top:12px;">
+          <h3>Совет учителю</h3>
+          <p>
+            Попроси детей объяснить: “почему этот пароль сильнее другого?” — это главный навык.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="tag" id="toastTag">OK</span>
+    <span id="toastText">Сообщение</span>
+  </div>
+
+<script>
+  // =========================
+  // ДАННЫЕ
+  // =========================
+  const WORDS = [
+    "Pink","Sky","Mango","Star","Nova","Luna","Tea","Candy","Ruby","Aqua","Cloud","Honey",
+    "Velvet","Spark","Cosmo","Flora","Peach","Mint","Sunny","Magic","Neon","Pearl","Sakura",
+    "Comet","Breeze","Jelly","Kitty","Daisy","Ocean","Galaxy","Cherry","Blossom","Dream"
+  ];
+  const NUMS = ["0","1","2","3","4","5","6","7","8","9","12","15","21","33","42","57","79","88","99"];
+  const SYMS = ["!","@","#","$","%","&","*","?","_","-","+","=","~",".",":"];
+
+  // Миссии (много вариантов + разные навыки)
+  // rule: { minLen, needUpper, needLower, needDigit, needSymbol, minWords, noCommon, uniqueTypes, noYearLike, forbidNameLike }
+  const MISSIONS = [
+    {
+      title: "Миссия 1: Длина решает",
+      rules: { minLen: 10 },
+      hint: "Добавь 2–3 слова или слово+число+символ.",
+      explain: "Самое важное — длина. Чем длиннее пароль, тем больше вариантов."
+    },
+    {
+      title: "Миссия 2: Цифра + символ",
+      rules: { minLen: 10, needDigit: true, needSymbol: true },
+      hint: "Добавь хотя бы одну цифру и один символ (!, _, ?).",
+      explain: "Разные типы символов усложняют подбор."
+    },
+    {
+      title: "Миссия 3: Пароль-фраза",
+      rules: { minLen: 12, minWords: 3 },
+      hint: "Собери из 3 слов: например Pink + Sky + Mango + ...",
+      explain: "Пароль-фраза легко запомнить, но трудно подобрать."
+    },
+    {
+      title: "Миссия 4: Минимум 3 типа",
+      rules: { minLen: 12, uniqueTypes: 3 },
+      hint: "Нужны минимум 3 типа: буквы + цифры + символы.",
+      explain: "Чем больше типов, тем больше “пространство вариантов”."
+    },
+    {
+      title: "Миссия 5: Очень сильный",
+      rules: { minLen: 14, needDigit: true, needSymbol: true, uniqueTypes: 4 },
+      hint: "Сделай длиннее: 3–4 слова + цифра + символ.",
+      explain: "Длина + разнообразие = сильный пароль."
+    },
+    {
+      title: "Миссия 6: Без простых шаблонов",
+      rules: { minLen: 12, noCommon: true },
+      hint: "Не используй 123, qwerty, password и т.п. (даже частично).",
+      explain: "Шаблоны встречаются в утечках и подбираются первыми."
+    },
+    {
+      title: "Миссия 7: Уникальность (не повторять куски)",
+      rules: { minLen: 12, noRepeats: true },
+      hint: "Не ставь один и тот же кусок 2 раза подряд.",
+      explain: "Повторы делают пароль предсказуемее."
+    },
+    {
+      title: "Миссия 8: Анти-год",
+      rules: { minLen: 12, noYearLike: true },
+      hint: "Избегай вариантов типа 2009, 2010 и т.д. (годы).",
+      explain: "Годы и даты — популярные и угадываемые части."
+    },
+    {
+      title: "Миссия 9: Баланс",
+      rules: { minLen: 12, needDigit: true, needSymbol: true, minWords: 2 },
+      hint: "2 слова + цифра + символ = идеально.",
+      explain: "Сбалансированный пароль и сильный, и удобный."
+    },
+    {
+      title: "Миссия 10: Супер-фраза",
+      rules: { minLen: 16, minWords: 4 },
+      hint: "4 слова — выглядит длинно, но запоминается легко.",
+      explain: "Чем длиннее фраза, тем лучше защита."
+    },
+    {
+      title: "Миссия 11: Челлендж на скорость",
+      rules: { minLen: 14, needDigit: true, needSymbol: true },
+      hint: "В челлендже не думай долго — бери слова + 79 + !",
+      explain: "Учимся быстро собирать хороший пароль."
+    },
+    {
+      title: "Миссия 12: Мастер",
+      rules: { minLen: 16, needDigit: true, needSymbol: true, uniqueTypes: 4, noCommon: true, noYearLike: true },
+      hint: "Сделай: 3–4 слова + цифра(не год) + символ.",
+      explain: "Комбо правил — как для реальных аккаунтов."
+    },
+  ];
+
+  const COMMON_BAD = [
+    "123","qwerty","password","admin","love","ily","0000","1111"
+  ];
+
+  // =========================
+  // СОСТОЯНИЕ
+  // =========================
+  const state = {
+    score: 0,
+    done: 0,
+    streak: 0,
+    name: "Гость",
+    mode: "train", // train|challenge|exam
+    missionIndex: 0,
+
+    // builder parts: {type:'W'|'N'|'S', value:'...'}
+    parts: [],
+
+    // exam
+    examActive: false,
+    examStartIndex: 0,
+    examRemaining: 0,
+
+    // timers
+    timeLeft: null,
+    timerId: null,
+  };
+
+  // =========================
+  // DOM
+  // =========================
+  const $ = (id) => document.getElementById(id);
+
+  const scoreTop = $("scoreTop");
+  const missionTop = $("missionTop");
+  const missionTotal = $("missionTotal");
+  const modeTop = $("modeTop");
+  const timeTop = $("timeTop");
+
+  const pwdText = $("pwdText");
+  const chips = $("chips");
+  const copyBtn = $("copyBtn");
+
+  const bankWords = $("bankWords");
+  const bankNums = $("bankNums");
+  const bankSyms = $("bankSyms");
+
+  const wCount = $("wCount");
+  const nCount = $("nCount");
+  const sCount = $("sCount");
+
+  const checkBtn = $("checkBtn");
+  const clearBtn = $("clearBtn");
+  const shuffleBtn = $("shuffleBtn");
+
+  const strengthText = $("strengthText");
+  const strengthLabel = $("strengthLabel");
+  const scoreNum = $("scoreNum");
+  const strengthBar = $("strengthBar");
+  const meterRow = $("meterRow");
+  const reasons = $("reasons");
+
+  const missionTitle = $("missionTitle");
+  const missionRules = $("missionRules");
+  const missionHint = $("missionHint");
+
+  const prevBtn = $("prevBtn");
+  const nextBtn = $("nextBtn");
+
+  const resetBtn = $("resetBtn");
+  const finishBtn = $("finishBtn");
+  const progress = $("progress");
+
+  const playerName = $("playerName");
+  const doneEl = $("done");
+  const streakEl = $("streak");
+  const badgesEl = $("badges");
+  const hintEl = $("hint");
+
+  const toast = $("toast");
+  const toastTag = $("toastTag");
+  const toastText = $("toastText");
+
+  const modeTrain = $("modeTrain");
+  const modeChallenge = $("modeChallenge");
+  const modeExam = $("modeExam");
+
+  // =========================
+  // UI HELPERS
+  // =========================
+  function setToast(kind, tag, text){
+    toast.className = "toast " + (kind || "");
+    toastTag.textContent = tag;
+    toastText.innerHTML = text;
+    toast.style.display = "inline-flex";
+    clearTimeout(setToast._t);
+    setToast._t = setTimeout(()=> toast.style.display="none", 2200);
+  }
+
+  function addBadge(key, label, klass, icon){
+    if(state._badges?.has(key)) return;
+    if(!state._badges) state._badges = new Set();
+    state._badges.add(key);
+
+    const b = document.createElement("div");
+    b.className = "badge";
+    b.innerHTML = `<i class="${klass}">${icon}</i><b>${label}</b>`;
+    badgesEl.appendChild(b);
+  }
+
+  function stopTimer(){
+    if(state.timerId){
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    state.timeLeft = null;
+    timeTop.textContent = "—";
+  }
+
+  function startTimer(seconds){
+    stopTimer();
+    state.timeLeft = seconds;
+    timeTop.textContent = String(state.timeLeft);
+    state.timerId = setInterval(()=>{
+      state.timeLeft--;
+      timeTop.textContent = String(state.timeLeft);
+      if(state.timeLeft <= 0){
+        stopTimer();
+        // в челлендже: штраф и автопереход
+        setToast("warn","Время","Время вышло ⏱️ Попробуй ещё раз или переходи дальше.");
+        state.streak = 0;
+        renderStats();
+      }
+    }, 1000);
+  }
+
+  function renderStats(){
+    scoreTop.textContent = state.score;
+    doneEl.textContent = state.done;
+    streakEl.textContent = state.streak;
+
+    missionTop.textContent = (state.missionIndex + 1);
+    missionTotal.textContent = MISSIONS.length;
+
+    modeTop.textContent =
+      state.mode === "train" ? "Тренировка" :
+      state.mode === "challenge" ? "Челлендж" : "Экзамен";
+
+    const pct = ((state.missionIndex) / (MISSIONS.length-1)) * 100;
+    progress.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+
+  // =========================
+  // BUILDER LOGIC
+  // =========================
+  function currentPassword(){
+    return state.parts.map(p=>p.value).join("");
+  }
+
+  function renderPassword(){
+    const p = currentPassword();
+    pwdText.innerHTML = p ? escapeHtml(p) : "<small>(пусто)</small>";
+
+    chips.innerHTML = "";
+    state.parts.forEach((part, idx)=>{
+      const c = document.createElement("div");
+      c.className = "chip " + (part.type === "W" ? "w" : part.type === "N" ? "n" : "s");
+      c.title = "Нажми, чтобы удалить эту часть";
+      const icon = part.type === "W" ? "W" : part.type === "N" ? "N" : "S";
+      const colorClass = part.type === "W" ? "b1" : part.type === "N" ? "b2" : "b3";
+      c.innerHTML = `<i class="${colorClass}">${icon}</i><span>${escapeHtml(part.value)}</span><span class="x">×</span>`;
+      c.addEventListener("click", ()=>{
+        state.parts.splice(idx, 1);
+        updateEvaluation();
+      });
+      chips.appendChild(c);
+    });
+  }
+
+  function clearBuilder(){
+    state.parts = [];
+    updateEvaluation();
+  }
+
+  // =========================
+  // TOKEN BANK
+  // =========================
+  function pickRandom(arr, k){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a.slice(0,k);
+  }
+
+  function renderBank(){
+    // делаем банк “живым”: каждый раз другой набор
+    const w = pickRandom(WORDS, 14);
+    const n = pickRandom(NUMS, 12);
+    const s = pickRandom(SYMS, 12);
+
+    wCount.textContent = w.length;
+    nCount.textContent = n.length;
+    sCount.textContent = s.length;
+
+    bankWords.innerHTML = "";
+    bankNums.innerHTML = "";
+    bankSyms.innerHTML = "";
+
+    w.forEach(val => bankWords.appendChild(makeToken("W", val)));
+    n.forEach(val => bankNums.appendChild(makeToken("N", val)));
+    s.forEach(val => bankSyms.appendChild(makeToken("S", val)));
+  }
+
+  function makeToken(type, val){
+    const t = document.createElement("button");
+    t.className = "token";
+    t.type = "button";
+    const tagClass = type === "W" ? "tagW" : type === "N" ? "tagN" : "tagS";
+    const tagText = type === "W" ? "W" : type === "N" ? "N" : "S";
+    t.innerHTML = `<i class="tag ${tagClass}">${tagText}</i><span>${escapeHtml(val)}</span>`;
+    t.addEventListener("click", ()=>{
+      // добавляем часть
+      state.parts.push({type, value: val});
+      updateEvaluation();
+    });
+    return t;
+  }
+
+  // =========================
+  // PASSWORD STRENGTH EVALUATION
+  // =========================
+  function analyzePassword(pwd){
+    // метрики
+    const len = pwd.length;
+    const hasLower = /[a-z]/.test(pwd);
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasDigit = /\d/.test(pwd);
+    const hasSymbol = /[^A-Za-z0-9]/.test(pwd);
+
+    const types = [hasLower||hasUpper, hasDigit, hasSymbol].filter(Boolean).length;
+    // отдельно учитываем верх/низ как “сигнал” разнообразия
+    const mixedCase = hasLower && hasUpper;
+
+    // простые “плохие паттерны”
+    const lowerPwd = pwd.toLowerCase();
+    const commonHit = COMMON_BAD.some(x => lowerPwd.includes(x));
+    const yearLike = /\b(19\d{2}|20\d{2})\b/.test(pwd); // год как отдельный блок (в нашем конструкторе обычно отдельно)
+    const repeats = /(.)\1\1/.test(pwd); // 3 одинаковых подряд
+
+    // повтор одинаковых частей подряд (по конструктору)
+    let partRepeat = false;
+    for(let i=1;i<state.parts.length;i++){
+      if(state.parts[i].value === state.parts[i-1].value){
+        partRepeat = true;
+        break;
+      }
+    }
+
+    // score: 0..100
+    let score = 0;
+
+    // длина (главное)
+    if(len >= 16) score += 45;
+    else if(len >= 14) score += 38;
+    else if(len >= 12) score += 30;
+    else if(len >= 10) score += 22;
+    else if(len >= 8) score += 14;
+    else score += Math.max(0, len * 1.2);
+
+    // типы
+    if(hasDigit) score += 10;
+    if(hasSymbol) score += 12;
+    if(mixedCase) score += 8;
+    if(types >= 3) score += 8;
+
+    // бонус за “фразу” (несколько слов)
+    const wordParts = state.parts.filter(p=>p.type==="W").length;
+    if(wordParts >= 3) score += 8;
+    if(wordParts >= 4) score += 4;
+
+    // штрафы
+    if(commonHit) score -= 18;
+    if(yearLike) score -= 10;
+    if(repeats || partRepeat) score -= 8;
+    if(len < 10 && (hasDigit || hasSymbol)) score -= 6; // “короткий но с символом” всё равно слабее
+
+    score = Math.max(0, Math.min(100, Math.round(score)));
+
+    // label
+    let label = "Слабый";
+    if(score >= 85) label = "Очень сильный";
+    else if(score >= 70) label = "Сильный";
+    else if(score >= 50) label = "Нормальный";
+    else if(score >= 30) label = "Слабоват";
+
+    // reasons
+    const reasons = [];
+    reasons.push({ok:true, text:`Длина: <strong>${len}</strong> символов.`});
+
+    if(len < 10) reasons.push({ok:false, text:"Слишком короткий: <strong>увеличь длину</strong> (лучше 12+)."});
+    else if(len < 12) reasons.push({ok:true, text:"Неплохо, но 12+ будет заметно сильнее."});
+    else reasons.push({ok:true, text:"Длина хорошая — это главный фактор."});
+
+    const typeTexts = [];
+    if(hasDigit) typeTexts.push("цифры");
+    if(hasSymbol) typeTexts.push("символы");
+    if(mixedCase) typeTexts.push("верхний/нижний регистр");
+    if(typeTexts.length) reasons.push({ok:true, text:`Есть разнообразие: <strong>${typeTexts.join(", ")}</strong>.`});
+    else reasons.push({ok:false, text:"Сделай разнообразнее: добавь <strong>цифру</strong> и <strong>символ</strong>."});
+
+    if(wordParts >= 3) reasons.push({ok:true, text:"Пароль похож на <strong>фразу</strong> — легко запомнить."});
+    else reasons.push({ok:true, text:"Можно сделать пароль-фразу из 3+ слов для удобства."});
+
+    if(commonHit) reasons.push({ok:false, text:"Есть популярный шаблон (типа <strong>123</strong>, <strong>qwerty</strong>, <strong>password</strong>) — это плохо."});
+    if(yearLike) reasons.push({ok:false, text:"Похоже на год (например 2009/2010) — такие части легко угадываются."});
+    if(repeats || partRepeat) reasons.push({ok:false, text:"Есть повторы — лучше сделать части разными."});
+
+    return {
+      len, hasLower, hasUpper, hasDigit, hasSymbol, mixedCase, types, wordParts,
+      commonHit, yearLike, repeats: repeats || partRepeat,
+      score, label, reasons
+    };
+  }
+
+  function updateEvaluation(){
+    renderPassword();
+    const pwd = currentPassword();
+    const a = analyzePassword(pwd);
+
+    scoreNum.textContent = a.score;
+    strengthText.textContent = a.label;
+    strengthBar.style.width = a.score + "%";
+
+    // meter color
+    meterRow.classList.remove("ok","warn","bad");
+    strengthLabel.classList.remove("ok","warn","bad");
+
+    if(a.score >= 70){
+      meterRow.classList.add("ok");
+      strengthLabel.classList.add("ok");
+      strengthLabel.textContent = "GOOD";
+    } else if(a.score >= 45){
+      meterRow.classList.add("warn");
+      strengthLabel.classList.add("warn");
+      strengthLabel.textContent = "OK";
+    } else {
+      meterRow.classList.add("bad");
+      strengthLabel.classList.add("bad");
+      strengthLabel.textContent = "WEAK";
+    }
+
+    reasons.innerHTML = "";
+    a.reasons.forEach(r=>{
+      const li = document.createElement("li");
+      li.className = "reason";
+      li.innerHTML = (r.ok ? "✅ " : "⚠️ ") + r.text;
+      reasons.appendChild(li);
+    });
+
+    renderMission();
+    renderStats();
+  }
+
+  // =========================
+  // MISSIONS / CHECK
+  // =========================
+  function missionRuleText(rule){
+    const lines = [];
+    if(rule.minLen) lines.push(`• длина не меньше <b>${rule.minLen}</b>`);
+    if(rule.needDigit) lines.push("• нужна <b>цифра</b>");
+    if(rule.needSymbol) lines.push("• нужен <b>символ</b> (!, _, ?, ...)");
+    if(rule.minWords) lines.push(`• минимум <b>${rule.minWords}</b> слова`);
+    if(rule.uniqueTypes) lines.push(`• минимум <b>${rule.uniqueTypes}</b> разных типа (буквы/цифры/символы)`);
+    if(rule.noCommon) lines.push("• без популярных шаблонов (123, qwerty, password...)");
+    if(rule.noYearLike) lines.push("• не использовать год (2009/2010...)");
+    if(rule.noRepeats) lines.push("• не повторять одинаковые части подряд");
+    return lines.length ? lines.join("<br/>") : "• собери любой пароль и посмотри оценку 🙂";
+  }
+
+  function renderMission(){
+    const m = MISSIONS[state.missionIndex];
+    missionTitle.textContent = m.title;
+    const ruleText = missionRuleText(m.rules);
+    missionRules.innerHTML = ruleText + `<div class="muted" style="margin-top:8px;">Почему важно: ${escapeHtml(m.explain)}</div>`;
+
+    if(state.mode === "exam"){
+      missionHint.textContent = "Подсказки отключены в экзамене 🙂";
+    } else {
+      missionHint.textContent = m.hint;
+    }
+
+    // кнопки
+    prevBtn.disabled = state.missionIndex === 0;
+    nextBtn.disabled = state.missionIndex === MISSIONS.length - 1;
+  }
+
+  function checkMission(){
+    const pwd = currentPassword();
+    const a = analyzePassword(pwd);
+    const m = MISSIONS[state.missionIndex];
+    const r = m.rules || {};
+
+    // базовые проверки миссий
+    const okLen = !r.minLen || a.len >= r.minLen;
+    const okDigit = !r.needDigit || a.hasDigit;
+    const okSym = !r.needSymbol || a.hasSymbol;
+    const okWords = !r.minWords || a.wordParts >= r.minWords;
+
+    const okTypes = !r.uniqueTypes || (
+      (() => {
+        // типы: letters, digits, symbols
+        const letters = /[A-Za-z]/.test(pwd);
+        const digits = /\d/.test(pwd);
+        const symbols = /[^A-Za-z0-9]/.test(pwd);
+        const t = [letters, digits, symbols].filter(Boolean).length;
+        return t >= r.uniqueTypes;
+      })()
+    );
+
+    const okCommon = !r.noCommon || !a.commonHit;
+    const okYear = !r.noYearLike || !a.yearLike;
+    const okRep = !r.noRepeats || !a.repeats;
+
+    const ok = okLen && okDigit && okSym && okWords && okTypes && okCommon && okYear && okRep;
+
+    if(ok){
+      state.done++;
+      state.streak++;
+
+      // Очки: за миссию + бонус за силу + бонус за комбо
+      const bonusStrength = Math.round(a.score / 10); // 0..10
+      const bonusCombo = Math.min(10, state.streak);
+      let points = 20 + bonusStrength + bonusCombo;
+
+      // Челлендж: бонус за скорость
+      if(state.mode === "challenge" && state.timeLeft !== null){
+        points += Math.max(0, Math.floor(state.timeLeft/5)); // 0..12
+      }
+
+      state.score += points;
+
+      // бейджи
+      if(a.score >= 85) addBadge("b_strong","Очень сильный","b3","💪");
+      if(a.wordParts >= 4) addBadge("b_phrase","Пароль-фраза","b5","📝");
+      if(a.hasSymbol && a.hasDigit) addBadge("b_mix","Микс-магия","b2","✨");
+      if(!a.commonHit && !a.yearLike) addBadge("b_clean","Без шаблонов","b4","🧼");
+      if(state.streak >= 3) addBadge("b_combo","Комбо x3","b1","🔥");
+
+      setToast("good","+","Миссия выполнена! <strong>+"+points+"</strong> (сила "+a.score+"/100).");
+
+      // Экзамен логика
+      if(state.mode === "exam" && state.examActive){
+        state.examRemaining--;
+        if(state.examRemaining <= 0){
+          finishExam();
+          return;
+        }
+      }
+
+      // переход дальше
+      if(state.missionIndex < MISSIONS.length - 1){
+        state.missionIndex++;
+      }
+      // в челлендже перезапускаем таймер
+      if(state.mode === "challenge"){
+        startTimer(60);
+      }
+
+      // небольшая помощь: обновим карточки иногда
+      if(state.missionIndex % 2 === 0) renderBank();
+
+    } else {
+      state.streak = 0;
+
+      // Подробная причина — что не выполнено
+      const misses = [];
+      if(!okLen) misses.push(`длина ≥ ${r.minLen}`);
+      if(!okDigit) misses.push("цифра");
+      if(!okSym) misses.push("символ");
+      if(!okWords) misses.push(`${r.minWords} слова`);
+      if(!okTypes) misses.push(`${r.uniqueTypes} типа`);
+      if(!okCommon) misses.push("без шаблонов");
+      if(!okYear) misses.push("без года");
+      if(!okRep) misses.push("без повторов");
+
+      const missText = misses.length ? misses.join(", ") : "условия миссии";
+      const hint = (state.mode === "exam")
+        ? "В экзамене подсказок нет 🙂 Попробуй добавить длину и разнообразие."
+        : "Подсказка: " + MISSIONS[state.missionIndex].hint;
+
+      setToast("bad","Неа",`Не выполнено: <strong>${escapeHtml(missText)}</strong>. ${escapeHtml(hint)}`);
+
+      if(state.mode === "challenge"){
+        // небольшой штраф
+        state.score = Math.max(0, state.score - 3);
+      }
+    }
+
+    updateEvaluation();
+  }
+
+  // =========================
+  // MODES
+  // =========================
+  function setMode(mode){
+    stopTimer();
+    state.mode = mode;
+    state.examActive = false;
+
+    if(mode === "challenge"){
+      startTimer(60);
+      setToast("warn","Режим","Челлендж: 60 секунд на миссию ⏱️");
+    } else if(mode === "exam"){
+      startExam();
+    } else {
+      setToast("good","Режим","Тренировка: можно спокойно думать 🙂");
+    }
+    updateEvaluation();
+  }
+
+  function startExam(){
+    stopTimer();
+    state.mode = "exam";
+    state.examActive = true;
+
+    // берём 6 миссий подряд, начиная с текущей (или с 0)
+    state.examStartIndex = state.missionIndex;
+    state.examRemaining = 6;
+
+    setToast("warn","Экзамен","6 миссий подряд. Подсказки отключены. Удачи!");
+  }
+
+  function finishExam(){
+    state.examActive = false;
+    setToast("good","Экзамен","Экзамен завершён! Молодец 🎓");
+    addBadge("b_exam","Экзамен пройден","b5","🎓");
+    // вернём в тренировку
+    state.mode = "train";
+    updateEvaluation();
+  }
+
+  // =========================
+  // FINAL / RESET
+  // =========================
+  function finish(){
+    stopTimer();
+    const msg =
+      `Итог: очки ${state.score}, выполнено миссий ${state.done}, комбо ${state.streak}. ` +
+      `Попробуй: создать пароль-фразу 4 слова + цифра + символ.`;
+    setToast("good","Итоги",escapeHtml(msg));
+  }
+
+  function resetAll(){
+    stopTimer();
+    state.score = 0;
+    state.done = 0;
+    state.streak = 0;
+    state.missionIndex = 0;
+    state.mode = "train";
+    state.examActive = false;
+    badgesEl.innerHTML = "";
+    state._badges = new Set();
+    clearBuilder();
+    renderBank();
+    setToast("good","Сброс","Готово. Начинай заново 🙂");
+    updateEvaluation();
+  }
+
+  // =========================
+  // EVENTS
+  // =========================
+  checkBtn.addEventListener("click", ()=>{
+    if(!currentPassword()){
+      setToast("warn","Пусто","Сначала добавь карточки в пароль 🙂");
+      return;
+    }
+    checkMission();
+  });
+
+  clearBtn.addEventListener("click", clearBuilder);
+  shuffleBtn.addEventListener("click", ()=>{
+    renderBank();
+    setToast("good","Новые","Появились новые карточки ✨");
+  });
+
+  prevBtn.addEventListener("click", ()=>{
+    if(state.missionIndex > 0){
+      state.missionIndex--;
+      if(state.mode === "challenge") startTimer(60);
+      updateEvaluation();
+    }
+  });
+
+  nextBtn.addEventListener("click", ()=>{
+    if(state.missionIndex < MISSIONS.length - 1){
+      state.missionIndex++;
+      if(state.mode === "challenge") startTimer(60);
+      updateEvaluation();
+    }
+  });
+
+  resetBtn.addEventListener("click", resetAll);
+  finishBtn.addEventListener("click", finish);
+
+  modeTrain.addEventListener("click", ()=> setMode("train"));
+  modeChallenge.addEventListener("click", ()=> setMode("challenge"));
+  modeExam.addEventListener("click", ()=> setMode("exam"));
+
+  copyBtn.addEventListener("click", async ()=>{
+    const p = currentPassword();
+    if(!p){
+      setToast("warn","Пусто","Нечего копировать 🙂");
+      return;
+    }
+    try{
+      await navigator.clipboard.writeText(p);
+      setToast("good","Копия","Пароль скопирован (в реале так делать на чужих ПК нельзя).");
+    }catch(e){
+      setToast("warn","Увы","Браузер не дал доступ к буферу. Можно выделить и скопировать вручную.");
+    }
+  });
+
+  // =========================
+  // SAFE HTML
+  // =========================
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  // =========================
+  // INIT
+  // =========================
+  function init(){
+    // имя игрока (простое)
+    const n = prompt("Как тебя назвать? (можно оставить пустым)") || "";
+    state.name = n.trim() ? n.trim().slice(0,18) : "Гость";
+    playerName.textContent = state.name;
+
+    renderBank();
+    updateEvaluation();
+    renderStats();
+
+    setToast("good","Старт","Собирай пароль из карточек и выполняй миссии! ✨");
+  }
+
+  init();
+</script>
+</body>
+</html>
